@@ -2,8 +2,7 @@
 
 A graphics mod / plugin project for **GTA San Andreas Android**.
 
-> **Status: starter skeleton only. This project has NOT been built into a
-> `.so`, and it has NOT been tested on a device.** See "Build notes" below.
+> **Status: Stage 1 + Group A built and delivered for device testing.** Color Grading + ACES Tonemapping, Bloom and Sharpen are built into `libZyZGfxEvolution.so` (ARM64, AML). Stage 1 was tested on-device: the game runs with no crash, AML loads the mod, and the filter is visible. A separate log-only RenderWare camera probe (`libZyZGfxRWProbe.so`) is built for the deep AO / lighting / reflections work. Real AO, lighting and reflections are not done yet — they need scene depth via RenderWare integration.
 
 ## Target
 
@@ -89,8 +88,7 @@ This is honest about what is known and what is not yet verified:
   `third_party/aml-psdk/`, runs `ndk-build`, verifies the output with
   `llvm-readelf`, and uploads the artifact
   `ZyZGfxEvolution-Test-0.1-ARM64` (kept 14 days) to download.
-  **This has not happened yet: no GitHub repo has been created, the
-  workflow has never run, and no `.so` exists.**
+  The cloud build has run and succeeded several times (GitHub Actions, NDK 27.2.12479018, aml-psdk pinned to commit 6dd5c931). The repo exists at github.com/ninja99999-dev/ZyZGfxEvolution and the built `.so` files are delivered from the Actions artifacts.
 - Building an AML plugin requires the **official AML Plugin SDK**
   (headers + entry-point conventions) and an Android NDK toolchain
   targeting ARM64 with C++17. The SDK is **not** vendored in this
@@ -129,7 +127,7 @@ This is honest about what is known and what is not yet verified:
 3. **Runtime** — AML loads the plugin in GTA SA 2.10 without a crash,
    and the Test 0.1 startup message appears in logcat (tag `ZyZGfx`).
 
-None of the three has passed yet.
+Checks 1 and 2 have passed (compiles against the real AML SDK headers; ndk-build produces an AArch64 `libZyZGfxEvolution.so`). Check 3 has passed for load: AML loads the plugin in GTA SA 2.10 without a crash and the Test 0.1 startup message appears in logcat (tag `ZyZGfx`).
 
 ### Intended build flow (cloud — once the repo exists)
 
