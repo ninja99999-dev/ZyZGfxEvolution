@@ -1,0 +1,86 @@
+# =============================================================================
+# ZyZGfx Evolution — cloud build (GitHub Actions)
+#
+# This is the chosen Test 0.1 build path: no phone installs needed.
+# Create a GitHub repo from this project, push to main/master (or run
+# this workflow manually via workflow_dispatch), download the artifact.
+#
+# STATUS: this workflow has NOT been run yet — no GitHub repo exists for
+# this project and no .so has been produced. Treat the first run as the
+# verification build: the AML SDK include layout in Android.mk and the
+# SDK entry-point wiring in src/main.cpp are expected-layout TODOs and
+# may need fixing based on that first run's log.
+# =============================================================================
+name: ZyZGfx Evolution ARM64 Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build-arm64:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Android SDK tools + NDK
+        run: |
+          set -e
+          SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          echo "Using Android SDK at: $SDK_ROOT"
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+            "platform-tools" "platforms;android-34" "build-tools;34.0.0" \
+            "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Clone AML Plugin SDK
+        run: |
+          set -e
+          mkdir -p third_party
+          git clone https://github.com/AndroidModLoader/aml-psdk.git --depth 1 third_party/aml-psdk
+
+      - name: Verify required files exist
+        run: |
+          set -e
+          test -f Android.mk
+          test -f Application.mk
+          test -f src/main.cpp
+          test -f src/config.cpp
+          test -f src/config.h
+          test -d third_party/aml-psdk
+          # The SDK must actually contain headers to compile against.
+          find third_party/aml-psdk -name '*.h' -o -name '*.hpp' | head -20
+          find third_party/aml-psdk \( -name '*.h' -o -name '*.hpp' \) | grep -q . \
+            || { echo "::error::AML Plugin SDK clone contains no headers — cannot build."; exit 1; }
+          ls "$ANDROID_NDK_HOME/build/ndk-build" || ls "$ANDROID_NDK_HOME/ndk-build"
+
+      - name: Build with ndk-build
+        run: |
+          set -e
+          "$ANDROID_NDK_HOME/ndk-build" \
+            NDK_PROJECT_PATH=. \
+            APP_BUILD_SCRIPT=Android.mk \
+            NDK_APPLICATION_MK=Application.mk \
+            NDK_OUT=build/obj \
+            NDK_LIBS_OUT=build/libs
+
+      - name: Verify AArch64 .so output
+        run: |
+          set -e
+          SO=build/libs/arm64-v8a/libZyZGfxEvolution.so
+          test -f "$SO"
+          ls -lh "$SO"
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -h "$SO" \
+            | tee /tmp/readelf.txt
+          grep -q "AArch64" /tmp/readelf.txt
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZyZGfxEvolution-Test-0.1-ARM64
+          path: build/libs/arm64-v8a/libZyZGfxEvolution.so
+          retention-days: 14
