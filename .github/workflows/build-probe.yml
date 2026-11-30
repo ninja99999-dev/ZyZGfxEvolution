@@ -1,0 +1,71 @@
+name: ZyZGfx RW Probe ARM64 Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - 'rwprobe/**'
+      - '.github/workflows/build-probe.yml'
+
+jobs:
+  build-probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Android SDK tools + NDK
+        run: |
+          set -e
+          SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          echo "Using Android SDK at: $SDK_ROOT"
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+            "platform-tools" "platforms;android-34" "build-tools;34.0.0" \
+            "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Clone AML Plugin SDK (pinned)
+        run: |
+          set -e
+          mkdir -p rwprobe/third_party
+          git clone https://github.com/AndroidModLoader/aml-psdk.git --depth 1 rwprobe/third_party/aml-psdk
+          git -C rwprobe/third_party/aml-psdk checkout 6dd5c931d74050802b6f3b5b60aab6922edcb0f7
+
+      - name: Fetch official AML mod support files
+        shell: bash
+        run: |
+          set -e
+          git clone --depth 1 \
+            https://github.com/RusJJ/AndroidModLoader.git \
+            rwprobe/third_party/aml-core
+          test -f rwprobe/third_party/aml-core/template_of_mod/mod/amlmod.h
+
+      - name: Build probe with ndk-build
+        run: |
+          set -e
+          "$ANDROID_NDK_HOME/ndk-build" \
+            NDK_PROJECT_PATH=rwprobe \
+            APP_BUILD_SCRIPT=rwprobe/Android.mk \
+            NDK_APPLICATION_MK=rwprobe/Application.mk \
+            NDK_OUT=rwprobe/build/obj \
+            NDK_LIBS_OUT=rwprobe/build/libs
+
+      - name: Verify AArch64 .so output
+        run: |
+          set -e
+          SO=rwprobe/build/libs/arm64-v8a/libZyZGfxRWProbe.so
+          test -f "$SO"
+          ls -lh "$SO"
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -h "$SO" \
+            | tee /tmp/readelf.txt
+          grep -q "AArch64" /tmp/readelf.txt
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZyZGfxRWProbe-ARM64
+          path: rwprobe/build/libs/arm64-v8a/libZyZGfxRWProbe.so
+          retention-days: 14
