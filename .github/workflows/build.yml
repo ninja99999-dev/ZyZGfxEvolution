@@ -43,6 +43,19 @@ jobs:
           mkdir -p third_party
           git clone https://github.com/AndroidModLoader/aml-psdk.git --depth 1 third_party/aml-psdk
 
+      - name: Fetch official AML mod support files
+        shell: bash
+        run: |
+          set -e
+          mkdir -p third_party
+          git clone --depth 1 \
+            https://github.com/RusJJ/AndroidModLoader.git \
+            third_party/aml-core
+          test -f third_party/aml-core/template_of_mod/mod/amlmod.h
+          test -f third_party/aml-core/template_of_mod/mod/iaml.h
+          test -f third_party/aml-core/template_of_mod/mod/logger.h
+          test -f third_party/aml-core/template_of_mod/mod/logger.cpp
+
       - name: Verify required files exist
         run: |
           set -e
@@ -51,6 +64,10 @@ jobs:
           test -f src/main.cpp
           test -f src/config.cpp
           test -f src/config.h
+          test -f src/color_grade_gl.cpp
+          test -f src/color_grade_gl.h
+          test -f src/egl_hook.cpp
+          test -f src/egl_hook.h
           test -d third_party/aml-psdk
           # The SDK must actually contain headers to compile against.
           find third_party/aml-psdk -name '*.h' -o -name '*.hpp' | head -20
@@ -81,6 +98,6 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ZyZGfxEvolution-Test-0.1-ARM64
+          name: ZyZGfxEvolution-Stage-1-ARM64
           path: build/libs/arm64-v8a/libZyZGfxEvolution.so
           retention-days: 14
