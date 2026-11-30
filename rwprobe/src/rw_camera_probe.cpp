@@ -2,6 +2,7 @@
 
 #include <mod/amlmod.h>
 
+#include <aml-psdk/game_sa/plugin.h>
 #include <aml-psdk/renderware/RwCamera.h>
 #include <aml-psdk/renderware/RwRaster.h>
 
