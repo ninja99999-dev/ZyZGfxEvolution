@@ -34,6 +34,9 @@ namespace
 
         GLint activeTexture = GL_TEXTURE0;
         GLint texture0 = 0;
+        GLint texture1 = 0;
+        GLint sampler0 = 0;
+        GLint sampler1 = 0;
         GLint readBuffer = GL_BACK;
 
         GLboolean colorMask[4]{};
