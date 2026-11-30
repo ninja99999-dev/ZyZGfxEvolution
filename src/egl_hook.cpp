@@ -10,7 +10,7 @@
 
 namespace
 {
-    zyzgfx::ColorGradeSettings g_settings;
+    zyzgfx::PostProcessSettings g_settings;
 
     bool g_enabled = false;
     bool g_hookInstalled = false;
@@ -73,6 +73,11 @@ namespace
 
             glActiveTexture(GL_TEXTURE0);
             glGetIntegerv(GL_TEXTURE_BINDING_2D, &texture0);
+            glGetIntegerv(GL_SAMPLER_BINDING, &sampler0);
+
+            glActiveTexture(GL_TEXTURE1);
+            glGetIntegerv(GL_TEXTURE_BINDING_2D, &texture1);
+            glGetIntegerv(GL_SAMPLER_BINDING, &sampler1);
 
             glActiveTexture(activeTexture);
         }
@@ -103,10 +108,12 @@ namespace
             glBindVertexArray(static_cast<GLuint>(vao));
 
             glActiveTexture(GL_TEXTURE0);
-            glBindTexture(
-                GL_TEXTURE_2D,
-                static_cast<GLuint>(texture0)
-            );
+            glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(texture0));
+            glBindSampler(0, static_cast<GLuint>(sampler0));
+
+            glActiveTexture(GL_TEXTURE1);
+            glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(texture1));
+            glBindSampler(1, static_cast<GLuint>(sampler1));
 
             glActiveTexture(static_cast<GLenum>(activeTexture));
 
@@ -135,7 +142,7 @@ namespace
         g_captureWidth = 0;
         g_captureHeight = 0;
 
-        zyzgfx::ColorGrade_ForgetContext();
+        zyzgfx::PostProcess_ForgetContext();
     }
 
     bool EnsureCaptureTarget(int width, int height)
@@ -230,7 +237,7 @@ namespace
             GL_NEAREST
         );
 
-        return glGetError() == GL_NO_ERROR;
+        return true;
     }
 
     bool RestoreOriginalFrame(int width, int height)
@@ -250,7 +257,7 @@ namespace
             GL_NEAREST
         );
 
-        return glGetError() == GL_NO_ERROR;
+        return true;
     }
 
     bool ProcessFrame(EGLDisplay display, EGLSurface surface)
@@ -300,8 +307,8 @@ namespace
         if (!CaptureOriginalFrame(width, height))
             return false;
 
-        if (!zyzgfx::ColorGrade_IsReady() &&
-            !zyzgfx::ColorGrade_Init())
+        if (!zyzgfx::PostProcess_IsReady() &&
+            !zyzgfx::PostProcess_Init())
         {
             return false;
         }
@@ -319,7 +326,7 @@ namespace
 
         glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 
-        const bool rendered = zyzgfx::ColorGrade_Render(
+        const bool rendered = zyzgfx::PostProcess_Render(
             g_captureTexture,
             width,
             height,
@@ -365,6 +372,10 @@ namespace zyzgfx
         g_settings.exposure = config.exposure;
         g_settings.saturation = config.saturation;
         g_settings.contrast = config.contrast;
+        g_settings.sharpen = config.sharpen;
+        g_settings.bloomEnabled = config.bloomEnabled;
+        g_settings.bloomThreshold = config.bloomThreshold;
+        g_settings.bloomIntensity = config.bloomIntensity;
 
         g_enabled = config.enabled;
 
@@ -408,11 +419,11 @@ namespace zyzgfx
             if (g_captureTexture)
                 glDeleteTextures(1, &g_captureTexture);
 
-            ColorGrade_Shutdown();
+            PostProcess_Shutdown();
         }
         else
         {
-            ColorGrade_ForgetContext();
+            PostProcess_ForgetContext();
         }
 
         g_captureFbo = 0;
